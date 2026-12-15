@@ -133,8 +133,11 @@ SetResult setField(AppConfig& c, const char* key, const char* raw) {
     ok = parseProvider(v, c.secondary);
   else if (!strcmp(key, "up_doh"))
     ok = parseBool(v, c.dohFallback);
-  else if (!strcmp(key, "up_plain"))
-    ok = parseBool(v, c.plainFallback);
+  else if (!strcmp(key, "up_plain")) {
+    bool requested = false;
+    ok = parseBool(v, requested) && !requested;
+    c.plainFallback = false;
+  }
   else if (!strcmp(key, "up_cip"))
     ok = copyIf(c.customIp, v, !*v || validIpv4(v));
   else if (!strcmp(key, "up_cip2"))
@@ -282,11 +285,6 @@ size_t buildChain(const AppConfig& c, Endpoint* out, size_t max) {
       add(upstream::TransportKind::kDoH, name, list[i].ip1, list[i].verify, 443);
       snprintf(name, sizeof(name), "%s-doh-2", list[i].label);
       add(upstream::TransportKind::kDoH, name, list[i].ip2, list[i].verify, 443);
-    }
-  if (c.plainFallback)
-    for (size_t i = 0; i < count; i++) {
-      snprintf(name, sizeof(name), "%s-udp", list[i].label);
-      add(upstream::TransportKind::kUdp, name, list[i].ip1, nullptr, 53);
     }
   return n;
 }

@@ -3,6 +3,7 @@
 #include <DNSServer.h>
 #include <Preferences.h>
 #include <WiFi.h>
+#include <esp_random.h>
 
 #include <memory>
 
@@ -268,7 +269,22 @@ String joinPage(const String& ssid, util::WifiSecurity sec, bool listed, const c
   char ap[32];
   snprintf(ap, sizeof(ap), "%s-%02X%02X", apPrefix, mac[4], mac[5]);
   WiFi.mode(WIFI_AP);
-  WiFi.softAP(ap);
+  uint8_t apRandom[12];
+  esp_fill_random(apRandom, sizeof(apRandom));
+  char apPass[2 * sizeof(apRandom) + 1];
+  static const char kHex[] = "0123456789abcdef";
+  for (size_t i = 0; i < sizeof(apRandom); i++) {
+    apPass[2 * i] = kHex[apRandom[i] >> 4];
+    apPass[2 * i + 1] = kHex[apRandom[i] & 15];
+  }
+  apPass[sizeof(apPass) - 1] = '\0';
+  if (!WiFi.softAP(ap, apPass)) {
+    Serial.println("[setup] Protected AP could not start; rebooting.");
+    delay(1000);
+    ESP.restart();
+    for (;;) delay(1000);
+  }
+  Serial.printf("[setup] Protected Wi-Fi %s; password: %s\n", ap, apPass);
   const IPAddress apIP = WiFi.softAPIP();
   dnsPortal.start(53, "*", apIP);  // catch-all -> phones pop the captive portal
 

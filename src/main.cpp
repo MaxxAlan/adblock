@@ -57,7 +57,7 @@
 
 namespace {
 
-const char* kHostname = "s3adblock";
+const char* kHostname = "adblock";
 const char* kApPrefix = "S3-AdBlock";
 const char* kOtaPlaceholder = "CHANGE_ME_OTA_PASSWORD";
 
@@ -240,7 +240,7 @@ void startDnsService() {
   cfg.local.firefoxCanary = gConfig.firefoxCanary;
   cfg.local.icloudPrivateRelay = gConfig.icloudRelay;
   cfg.local.privateReverse = gConfig.privateReverse;
-  cfg.forwarder.allowPlainFallback = gConfig.plainFallback;
+  cfg.forwarder.allowPlainFallback = false;
   cfg.forwarder.query.padding = gConfig.padding;
   cfg.forwarder.query.requestAd = gConfig.passAd;
   cfg.liveness = &gLiveness;
@@ -571,6 +571,13 @@ void sampleHealthMinutely() {
 SET_LOOP_TASK_STACK_SIZE(16 * 1024);
 
 void setup() {
+  // Clear the addressable LED once before starting Wi-Fi or DNS.
+  // Override ADBLOCK_RGB_LED_GPIO for a board with a different LED pin.
+#if defined(ADBLOCK_RGB_LED_GPIO)
+  rgbLedWrite(ADBLOCK_RGB_LED_GPIO, 0, 0, 0);
+#elif defined(RGB_BUILTIN)
+  rgbLedWrite(RGB_BUILTIN, 0, 0, 0);
+#endif
   Serial.begin(115200);
   delay(300);
   Serial.printf("\n[adblock] v%s booting (%s, PSRAM %u KB)\n", FW_VERSION, kHostname,

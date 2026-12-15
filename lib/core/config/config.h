@@ -21,7 +21,7 @@ struct AppConfig {
   Provider primary = Provider::kCloudflare;
   Provider secondary = Provider::kQuad9;
   bool dohFallback = true;    // DNS-over-HTTPS when port 853 is blocked
-  bool plainFallback = true;  // plain DNS when every encrypted upstream is down
+  bool plainFallback = false;
   char customIp[16] = "";     // custom DoT provider
   char customIp2[16] = "";
   char customName[64] = "";  // TLS name to verify, e.g. dns.example.net
